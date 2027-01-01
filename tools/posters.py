@@ -46,6 +46,37 @@ def enlarge(image, infer, step, scale):
     return out.resize((scale*w,scale*h), Image.Resampling.LANCZOS)
 
 
+def restore_africa(patch, left, top, scale):
+    """Sharpen the two pale-ink inscriptions on AF001 only."""
+    import numpy as np
+    for x,y,r,b,level in [(322,677,373,691,146),(373,683,406,692,134)]:
+        box = ((x-left)*scale,(y-top)*scale,(r-left)*scale,(b-top)*scale)
+        crop = patch.crop(box)
+        rgb = np.asarray(crop,dtype=float)
+        lum = np.asarray(crop.convert('L'),dtype=float)
+        if x == 373:
+            # Local minima between characters, measured in source pixels.
+            cols = (np.arange(crop.width)+.5)/scale
+            gaps = [7,11.5,15.125,19.5,23.5,28.125]
+            level = level + sum(38*np.exp(-((cols-g)/.4)**2) for g in gaps)
+        # Compress the transition around the ink contour without moving it.
+        alpha = np.clip(.5+(lum-level)/39,0,1)
+        alpha = (alpha*alpha*(3-2*alpha))[...,None]
+        red = np.clip((rgb[:,:,0]-rgb[:,:,2]+10)/80,0,1)[...,None]
+        bg = np.array([75,74,88])+red*[86,23,0]
+        ink = np.array([231,210,163])
+        mid = (bg+ink)*.5
+        adjust = level - mid @ [.299,.587,.114]
+        enhanced = .2*rgb+.8*(bg*(1-alpha)+ink*alpha+2*np.minimum(alpha,1-alpha)*adjust[...,None])
+        weight = np.clip((lum-82)/35,0,1)[...,None]
+        out = Image.fromarray(np.rint(rgb*(1-weight)+enhanced*weight).astype('uint8'))
+        before = lum >= level
+        after = np.asarray(out.convert('L')) >= level
+        if not np.array_equal(before,after):
+            raise ValueError('Ink contour changed. Keeping previous files intact.')
+        patch.paste(out,box)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     group = p.add_mutually_exclusive_group(required=True)
@@ -57,7 +88,12 @@ def main():
     p.add_argument('--list', action='store_true')
     p.add_argument('--protect', nargs=4, type=int, metavar=('LEFT','TOP','RIGHT','BOTTOM'),
                    help='Preserve original scan in this rectangle (source pixels, single ID)')
+    p.add_argument('--lettering', action='store_true', help='AF001 only: enhance original lettering at 8x')
     args = p.parse_args()
+    if args.lettering:
+        if args.ids != [1] or args.scale != 8 or args.protect:
+            p.error('Use --ids 1 --scale 8 --lettering without --protect')
+        args.protect = [319,644,407,694]
     if args.protect and len(args.ids or []) != 1:
         p.error('--protect requires one --ids value')
     catalog = json.loads((ROOT/'dist/catalog.json').read_text())
@@ -66,10 +102,12 @@ def main():
     if set(ids)-{r['id'] for r in catalog}:
         p.error('Unknown poster ID')
     folder = Path.home()/'Pictures/Carteles'/f'{args.scale}x'
-    print(len(ids), 'posters selected. Output:', folder)
     original_folder = folder
     if args.protect:
         folder = folder / ('protected-' + '-'.join(map(str,args.protect)))
+    if args.lettering:
+        folder = original_folder/'lettering-v3'
+    print(len(ids), 'posters selected. Output:', folder)
     infer = None
     for n, i in enumerate(ids,1):
         dest = folder/f'{i}.tif'
@@ -102,6 +140,10 @@ def main():
                 patch = src.crop(box).convert('RGB')
                 patch = patch.resize((patch.width*scale,patch.height*scale),Image.Resampling.LANCZOS)
                 patch = patch.filter(ImageFilter.UnsharpMask(radius=scale*.65,percent=75,threshold=3))
+                if args.lettering:
+                    if src.size != (457,723):
+                        p.error('Unexpected AF001 scan dimensions')
+                    restore_africa(patch,left,top,scale)
                 mask = Image.new('L',patch.size)
                 rect = tuple((v-offset)*scale for v,offset in zip(args.protect,(left,top,left,top)))
                 ImageDraw.Draw(mask).rectangle((rect[0]-5*scale,rect[1]-5*scale,
