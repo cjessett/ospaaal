@@ -41,7 +41,7 @@ def label(canvas, text, box, angle=0):
 
 def render():
     src = scan(178,'10cbe32da658ab8895c5a169507943220763eb87f84c11f84c18aed5c4344a17')
-    donor = scan(208,'f9197e452b1f54916f9c279a9919f626dc81cfa96eb7d833b130a0421ccb7eb8')
+    donor = scan(154,'c6af90191648992dc0e79a7dd1d766bfd2c4a8c7db3520c22359dd967173f0b5')
     base = folder / '178.tif'
     if not base.exists():
         subprocess.run([sys.executable,str(root/'tools/posters.py'),'--ids','178','--scale','8'],check=True)
@@ -66,16 +66,27 @@ def render():
     label(out,'No to the economic blockade against Cuba!',(798,760,1080,46),-.55)
     label(out,'Non au blocus économique à Cuba!',(1980,774,875,45),-.55)
     ImageDraw.Draw(out).rectangle((1916,780,1946,808),fill=(63,46,12))
-    # Extract the matching emblem only. Discard the donor paper and ink color.
-    gray = np.asarray(donor.crop((127,2678,244,2827)).convert('L'),dtype=float)
-    alpha = Image.fromarray(np.clip((150-gray)*2.6,0,255).astype('uint8'))
-    alpha = alpha.resize((181,240),Image.Resampling.LANCZOS)
-    out.paste((60,45,10),(3429,5125,3610,5365),alpha)
-    label(out,'OSPAAAL',(3430,5376,178,34))
-    dest = folder/'reconstructed-v4'
+    # Sample the red channel to separate cream ink from the blue paper.
+    for bounds, target, low, high in [
+        ((1846,2717,1998,2912),(3429,5125,3610,5365),146,206),
+        ((1850,2915,1994,2939),(3430,5373,3608,5407),169,213),
+    ]:
+        channel = np.asarray(donor.crop(bounds).getchannel('R'),dtype=float)
+        if bounds[1] == 2717:
+            # Keep the fine frame continuous across the horizontal blue stripe.
+            channel[:,:2] = low
+            channel[:,-2:] = low
+            channel[2:-3,3] = high
+            channel[2:-3,-5] = high
+            channel[3,3:-4] = high
+            channel[-5,3:-4] = high
+        alpha = Image.fromarray(np.clip((channel-low)*255/(high-low),0,255).astype('uint8'))
+        w,h = target[2]-target[0],target[3]-target[1]
+        out.paste((60,45,10),target,alpha.resize((w,h),Image.Resampling.LANCZOS))
+    dest = folder/'reconstructed-v5'
     dest.mkdir(exist_ok=True)
     out.save(dest/'178.tif',compression='tiff_adobe_deflate',tiffinfo={
-        270:'Reconstruction. English, French and OSPAAAL re-typeset. Emblem from LA005a. AI-enlarged artwork.'})
+        270:'Reconstruction. English and French re-typeset. Emblem and wordmark from poster 154. AI-enlarged artwork.'})
     print(dest/'178.tif')
 
 
