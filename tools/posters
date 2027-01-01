@@ -4,7 +4,25 @@ cd "$(dirname "$0")/.."
 cache="$HOME/.cache/carteles"
 mkdir -p "$cache"
 if [[ ! -f "$cache/venv/ready-v1" ]]; then
-  "${PYTHON:-python3.11}" -m venv "$cache/venv"
+  candidates=(python3.11 python3.12 python3.10 python3.13 python3)
+  for prefix in /opt/homebrew /usr/local; do
+    for v in 3.11 3.12 3.10 3.13; do
+      candidates+=("$prefix/bin/python$v" "$prefix/opt/python@$v/bin/python$v")
+    done
+  done
+  if [[ -n "${PYTHON:-}" ]]; then candidates=("$PYTHON"); fi
+  py=
+  for candidate in "${candidates[@]}"; do
+    if command -v "$candidate" >/dev/null && "$candidate" -c 'import sys, venv; sys.exit(not ((3,10) <= sys.version_info < (3,14)))' 2>/dev/null; then
+      py="$candidate"
+      break
+    fi
+  done
+  if [[ -z "$py" ]]; then
+    echo "Python 3.10–3.13 required. Install with brew install python@3.11 or from https://www.python.org/downloads/macos/ and retry." >&2
+    exit 1
+  fi
+  "$py" -m venv "$cache/venv"
   "$cache/venv/bin/python" -m pip install spandrel==0.4.2 Pillow numpy
   touch "$cache/venv/ready-v1"
 fi
