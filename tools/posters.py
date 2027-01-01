@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageFilter, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = Path.home()/'.cache/carteles/RealESRGAN_x4plus_anime_6B.pth'
@@ -55,7 +55,11 @@ def main():
     p.add_argument('--tile', type=int, choices=(64,128,256,512), default=256)
     p.add_argument('--cpu', action='store_true')
     p.add_argument('--list', action='store_true')
+    p.add_argument('--protect', nargs=4, type=int, metavar=('LEFT','TOP','RIGHT','BOTTOM'),
+                   help='Preserve original scan in this rectangle (source pixels, single ID)')
     args = p.parse_args()
+    if args.protect and len(args.ids or []) != 1:
+        p.error('--protect requires one --ids value')
     catalog = json.loads((ROOT/'dist/catalog.json').read_text())
     ids = list(dict.fromkeys(args.ids or [r['id'] for r in catalog
                if r['id'] <= 342 and max(r['width'],r['height']) < 1000]))
@@ -63,6 +67,9 @@ def main():
         p.error('Unknown poster ID')
     folder = Path.home()/'Pictures/Carteles'/f'{args.scale}x'
     print(len(ids), 'posters selected. Output:', folder)
+    original_folder = folder
+    if args.protect:
+        folder = folder / ('protected-' + '-'.join(map(str,args.protect)))
     infer = None
     for n, i in enumerate(ids,1):
         dest = folder/f'{i}.tif'
@@ -72,10 +79,36 @@ def main():
             print(f'[{n}/{len(ids)}] {i} → {src.width*args.scale} × {src.height*args.scale}',flush=True)
             if args.list:
                 continue
-            if infer is None:
-                folder.mkdir(parents=True,exist_ok=True)
-                infer = engine(args.cpu)
-            result = enlarge(src.convert('RGB'), infer, args.tile, args.scale)
+            folder.mkdir(parents=True,exist_ok=True)
+            base = original_folder / dest.name
+            scale = args.scale
+            if args.protect:
+                l,t,r,b = args.protect
+                if not (0 <= l < r <= src.width and 0 <= t < b <= src.height):
+                    p.error('Protected area outside scan')
+            if args.protect and base.exists():
+                with Image.open(base) as cached:
+                    if cached.size != (src.width*scale,src.height*scale):
+                        p.error('Existing AI output dimensions do not match')
+                    result = cached.convert('RGB')
+            else:
+                if infer is None:
+                    infer = engine(args.cpu)
+                result = enlarge(src.convert('RGB'), infer, args.tile, scale)
+            if args.protect:
+                # Blend outside the requested rectangle. No AI pixels inside.
+                left,top = max(0,l-12),max(0,t-12)
+                box = (left,top,min(src.width,r+12),min(src.height,b+12))
+                patch = src.crop(box).convert('RGB')
+                patch = patch.resize((patch.width*scale,patch.height*scale),Image.Resampling.LANCZOS)
+                patch = patch.filter(ImageFilter.UnsharpMask(radius=scale*.65,percent=75,threshold=3))
+                mask = Image.new('L',patch.size)
+                rect = tuple((v-offset)*scale for v,offset in zip(args.protect,(left,top,left,top)))
+                ImageDraw.Draw(mask).rectangle((rect[0]-5*scale,rect[1]-5*scale,
+                                                rect[2]+5*scale,rect[3]+5*scale),fill=255)
+                mask = mask.filter(ImageFilter.GaussianBlur(2*scale))
+                ImageDraw.Draw(mask).rectangle(rect,fill=255)
+                result.paste(patch,(left*scale,top*scale),mask)
             tmp = dest.with_suffix('.partial')
             profile = src.info.get('icc_profile') if src.mode == 'RGB' else None
             result.save(tmp,format='TIFF',compression='tiff_adobe_deflate',
