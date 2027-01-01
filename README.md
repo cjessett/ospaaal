@@ -1,5 +1,5 @@
 # Carteles
-A searchable gallery of 342 OSPAAAL poster scans and catalog records from [Docs Populi](https://www.docspopuli.org/CubaWebCat/gallery-01.html). See each record for its source and artist. No reproduction rights are granted here.
+A searchable gallery of 541 Cuban poster scans and catalog records from [Docs Populi](https://www.docspopuli.org/CubaWebCat/gallery-01.html). Additional scans come from the Lindsay Webster Collection of Cuban Posters. No reproduction rights are granted here.
 
 ## Local preview
 Run `python3 -m http.server 8000 --directory dist` from the repository root and open http://localhost:8000.

@@ -3,7 +3,7 @@ const keys=['geographic region:','artist:','year:'],featured=[6,15,20,7,14,8,19,
 let all=[],shown=[],index=0,only=false,likes=new Set()
 try{likes=new Set(JSON.parse(localStorage.carteles))}catch{}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-const title=p=>(p['country:']||p[keys[0]]||p['Catalog Num:']).replace(/[\[\]]/g,'')
+const title=p=>(p.title||p['country:']||p[keys[0]]||p['Catalog Num:']).replace(/[\[\]]/g,'')
 const nameOf=p=>(p['artist:']||'Artist unknown').split(', ').reverse().join(' ')
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function heart(b,p){
@@ -37,9 +37,13 @@ function show(i){
  zoom(false);info.replaceChildren();info.scrollTop=0
  el('h2',title(p),info);el('p',nameOf(p),info)
  const dl=el('dl','',info)
+ el('dt','Image resolution',dl)
+ const high=Math.max(p.width,p.height)>=2000
+ el('dd',p.width+' × '+p.height+' px'+(high?' · High resolution':''),dl)
  for(const [k,v] of Object.entries(p))if(k.endsWith(':')&&v&&k!=='artist:'){
  el('dt',k==='size hxw cm:'?'Height × width, cm':k[0].toUpperCase()+k.slice(1,-1),dl);el('dd',v,dl)}
  for(const [label,url] of [['Open full image ↗',full.src],['Docs Populi record ↗',p.source]]){
+ if(!url)continue
  const link=el('a',label,el('p','',info));link.href=url;link.target='_blank';link.rel='noopener'}
 }
 function zoom(on){
