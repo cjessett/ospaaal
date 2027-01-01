@@ -30,6 +30,20 @@ function render(){
  const fav=el('button','',a);fav.className='heart';heart(fav,p)
  })
 }
+const layouts=document.querySelectorAll('#columns button')
+function setColumns(n){
+ grid.classList.toggle('single',n===1)
+ layouts.forEach((button,i)=>button.setAttribute('aria-pressed',i+1===n))
+}
+layouts.forEach((button,i)=>button.onclick=()=>{
+ setColumns(i+1)
+ try{localStorage.cartelesColumns=i+1}catch{}
+})
+try{setColumns(Number(localStorage.cartelesColumns)===1?1:2)}catch{}
+
+view.addEventListener('click',event=>{
+ if(!event.target.closest('img,button,aside'))view.close()
+})
 function show(i){
  index=(i+shown.length)%shown.length
  const p=shown[index];pos.textContent=(index+1)+' / '+shown.length
