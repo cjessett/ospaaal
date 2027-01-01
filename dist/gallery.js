@@ -44,12 +44,27 @@ try{setColumns(Number(localStorage.cartelesColumns)===1?1:2)}catch{}
 view.addEventListener('click',event=>{
  if(!event.target.closest('img,button,aside'))view.close()
 })
+// Only link to completed exports. New catalog entries stay original-only by default.
+const enhancedIds=new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,52,53,54,56,57,59,60,61,62,64,65,66,67,68,69,70,71,72,74,75,76,77,80,82,83,84,85,86,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,123,124,125,127,129,131,132,133,134,135,137,139,140,141,142,143,144,145,147,148,149,150,151,152,153,155,156,157,158,159,160,162,163,164,166,167,168,169,170,171,172,173,174,176,177,178,179,180,181,182,183,184,185,187,188,191,192,194,195,197,198,199,200,202,203,204,205,206,207,209,210,211,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,272,273,274,275,276,277,278,279,280,281,282,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,303,304,305,306,308,310,311,312,313,315,317,318,319,320,321,322,323,325,326,328,329,330,331,333,334,336,337,339,340,342,343,344,345,346,348,350,351,352,353,356,357,358,359,360,361,363,364,365,366,368,371,372,375,378,379,380,384,385,386,387,388,389,393,395,397,401,402,403,404,407,408,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,427,428,429,430,431,432,434,435,437,438,439,440,442,443,444,445,447,448,449,451,452,455,456,457,458,459,461,462,463,464,466,468,469,470,472,476,477,478,479,481,483,484,485,487,488,489,490,491,492,493,494,495,496,498,499,501,504,505,506,508,510,511,512,515,516,517,518,521,522,523,524,525,526,527,528,531,532,534,535,536,537,538,541])
+function enhancedDownload(p){
+ if(!enhancedIds.has(p.id))return
+ const scale=[1,178,226].includes(p.id)?8:6
+ const box=el('div','',info)
+ box.className='enhanced'
+ const link=el('a','Download enhanced copy ↓',box)
+ link.href='enhanced/'+p.id+'.webp'
+ link.download='Carteles-'+p.id+'-enhanced-'+scale+'x.webp'
+ el('small',scale+'× · '+(p.width*scale)+' × '+(p.height*scale)+' px · WebP',box)
+ const note=p.id===178?'Reconstructed text and emblem.':p.id===226?'Reconstructed multilingual text and emblem.':p.id===1?'Restored lettering.':'Fine details may differ from the scan.'
+ el('small','AI enlargement. '+note,box)
+}
 function show(i){
  index=(i+shown.length)%shown.length
  const p=shown[index];pos.textContent=(index+1)+' / '+shown.length
  full.src='art/'+p.id+'.jpg';full.alt=title(p)+' • '+nameOf(p)
  zoom(false);info.replaceChildren();info.scrollTop=0
  el('h2',title(p),info);el('p',nameOf(p),info)
+ enhancedDownload(p)
  const dl=el('dl','',info)
  el('dt','Image resolution',dl)
  const high=Math.max(p.width,p.height)>=2000

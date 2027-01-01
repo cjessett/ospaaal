@@ -11,6 +11,9 @@ dialog{background:#f8f6ef;color:inherit;border:0;max-width:min(92vw,540px);paddi
 #columns button[aria-pressed=true]{background:#c62d17;color:white;border-color:#c62d17}
 main.single{grid-template-columns:minmax(0,1fr)}
 header b{font-size:21px}nav{gap:14px}.heading{padding:30px 0 22px}h1{font-size:10vw}main{grid-template-columns:repeat(2,1fr);gap:24px 14px}form{display:grid;grid-template-columns:1fr 1fr}label{grid-column:span 2}select,#order{width:100%;max-width:none}.heart{opacity:1;height:28px;width:28px}.stage{flex-direction:column}aside{width:100%;max-height:32vh;padding:0 5vw 20px}#view .row{gap:5px}#view button{font-size:16px}.card strong{font-size:14px}}
+.enhanced{margin:14px 0;padding:12px 0;border-block:1px solid #ffffff40}
+.enhanced a{display:inline-block;font-weight:bold;padding:5px 0;color:#ffb096}
+.enhanced small{display:block;line-height:1.4;color:#e5e2db;margin:3px 0}
 </style>
 <header><b><svg viewBox="0 0 40 40" aria-hidden=true><path d="M20 0L25 13L40 14L28 23L32 38L20 29L8 38L12 23L0 14L15 13Z"/></svg>Carteles</b><nav><button id="aboutBtn">About</button><button id="saved" aria-pressed=false>♡ Saved</button></nav></header>
 <div class=heading><h1>OSPAAAL <span>Poster Archive</span></h1></div>
@@ -25,4 +28,4 @@ header b{font-size:21px}nav{gap:14px}.heading{padding:30px 0 22px}h1{font-size:1
 <footer><a href="https://www.docspopuli.org/CubaWebCat/gallery-01.html">Docs Populi ↗</a><a href="catalog.json" download>Download metadata ↓</a><button onclick="scrollTo(0,0)">Back to top ↑</button></footer>
 <dialog id=about><button style="float:right" onclick="about.close()" aria-label=Close>✕</button><h2>About Carteles</h2><p>This gallery features Cuban posters, including work from the Organization of Solidarity with the People of Asia, Africa and Latin America, known as OSPAAAL.</p><p>Scans and catalog descriptions come from the <a href="https://www.docspopuli.org/CubaWebCat/gallery-01.html">Docs Populi archive</a> and the Lindsay Webster Collection of Cuban Posters. Country and region describe the catalog subject. High resolution means at least 2,000 pixels on the long side.</p><p>Use the arrow keys to browse, click a poster to zoom, and press Escape to close. Saved posters stay in this browser.</p></dialog>
 <dialog id=view aria-label="Poster viewer"><div class=row><span id=pos></span><button id=prev aria-label=Previous>←</button><button id=nextBtn aria-label=Next>→</button><button id=zoomBtn>Zoom +</button><button id=details>Info</button><button aria-label=Close onclick="view.close()">✕</button></div><div class=stage><div class=canvas><img id=full></div><aside></aside></div></dialog>
-<script src="gallery.js"></script></html>
+<script src="gallery.js?v=enhanced1"></script></html>
